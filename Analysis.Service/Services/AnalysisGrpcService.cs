@@ -1,8 +1,8 @@
-﻿using Analysis.Service.Abstractions;
+﻿using System;
+using Analysis.Service.Abstractions;
 using Analysis.Service.Contracts;
 using Analysis.Service.Data;
 using Analysis.Service.Domain;
-using Analysis.Service.Domain.Enums;
 using Analysis.Service.Mapping;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 using DomainWorkStatus = Analysis.Service.Domain.Enums.WorkStatus;
 using ReportType = Analysis.Service.Domain.Enums.ReportType;
+
 namespace Analysis.Service.Services;
 
 public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
@@ -17,15 +18,18 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
     private readonly AnalysisDbContext _db;
     private readonly IPlagiarismDetector _plagiarism;
     private readonly IReportService _reports;
+    private readonly IWordCloudService _wordCloud;
 
     public AnalysisGrpcService(
         AnalysisDbContext db,
         IPlagiarismDetector plagiarism,
-        IReportService reports)
+        IReportService reports,
+        IWordCloudService wordCloud)
     {
         _db = db;
         _plagiarism = plagiarism;
         _reports = reports;
+        _wordCloud = wordCloud;
     }
 
     public override async Task<SubmitWorkResponse> SubmitWork(SubmitWorkRequest request, ServerCallContext context)
@@ -34,18 +38,16 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "Student and Assignment are required."));
         }
-            
 
         if (string.IsNullOrWhiteSpace(request.FileId))
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "FileId is required."));
         }
-            
+
         var ct = context.CancellationToken;
 
         var workId = Guid.NewGuid();
 
-        // MVP-проверка плагиата: по hash и по одной задаче
         var isPlagiarized = await _plagiarism.IsPlagiarizedAsync(
             request.Assignment.AssignmentId ?? "",
             request.Student.StudentId ?? "",
@@ -70,7 +72,7 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
             FileSha256 = request.FileSha256 ?? "",
 
             SubmittedAtUtc = submittedAt,
-            Status = DomainWorkStatus.Ready, 
+            Status = DomainWorkStatus.Ready,
             IsPlagiarized = isPlagiarized
         };
 
@@ -85,14 +87,33 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
             payloadJson: "",
             ct);
 
-        await _reports.CreateReportAsync(workId, ReportType.WordCloud, ct);
+        var wordCloudReport = await _reports.CreateReportAsync(workId, ReportType.WordCloud, ct);
+
+        try
+        {
+            var payloadJson = await _wordCloud.GenerateWordCloudAsync(workId, ct);
+
+            await _reports.SetReportReadyAsync(
+                wordCloudReport.Id,
+                "Word cloud generated.",
+                artifactUri: "",
+                payloadJson: payloadJson ?? "",
+                ct);
+        }
+        catch (Exception ex)
+        {
+            await _reports.SetReportFailedAsync(
+                wordCloudReport.Id,
+                ex.Message,
+                ct);
+        }
 
         await _db.SaveChangesAsync(ct);
 
         return new SubmitWorkResponse
         {
             WorkId = workId.ToString(),
-            Status = domain.Status.ToGrpc(), 
+            Status = domain.Status.ToGrpc(),
             IsPlagiarized = isPlagiarized,
             SubmittedAt = Timestamp.FromDateTime(DateTime.SpecifyKind(submittedAt, DateTimeKind.Utc))
         };
@@ -104,13 +125,11 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "WorkId is required."));
         }
-            
 
         if (!Guid.TryParse(request.WorkId, out var id))
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "WorkId is invalid."));
         }
-            
 
         var ct = context.CancellationToken;
 
@@ -120,7 +139,7 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
         {
             throw new RpcException(new Status(StatusCode.NotFound, "Work not found."));
         }
-            
+
         var status = System.Enum.TryParse<DomainWorkStatus>(entity.Status, true, out var s) ? s : DomainWorkStatus.Analyzing;
 
         return new GetWorkStatusResponse
@@ -137,13 +156,11 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "WorkId is required."));
         }
-            
 
         if (!Guid.TryParse(request.WorkId, out var id))
         {
             throw new RpcException(new Status(StatusCode.InvalidArgument, "WorkId is invalid."));
         }
-            
 
         var ct = context.CancellationToken;
 
@@ -153,7 +170,6 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
         {
             throw new RpcException(new Status(StatusCode.NotFound, "Work not found."));
         }
-            
 
         var reports = await _db.Reports
             .Where(r => r.WorkId == id)
@@ -161,8 +177,6 @@ public sealed class AnalysisGrpcService : AnalysisService.AnalysisServiceBase
             .ToListAsync(ct);
 
         var status = System.Enum.TryParse<DomainWorkStatus>(work.Status, true, out var s) ? s : DomainWorkStatus.Analyzing;
-
-
 
         var res = new GetWorkReportsResponse
         {
