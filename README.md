@@ -149,8 +149,22 @@
 - Docker + Docker Compose
 
 ---
-## Быстрый запуск
+## Быстрый старт (после клонирования)
+
+### Предусловия
+- Установлен и запущен **Docker Desktop**.
+### Локальные адреса:
+- http://localhost:5001/swagger
+- http://localhost:9001
+### Данные для Minio:
+- login: minio
+- password: minio12345
+### Обычный запуск
+В корне решения:
 
 ```bash
 docker compose up -d --build
+
+
+
 
