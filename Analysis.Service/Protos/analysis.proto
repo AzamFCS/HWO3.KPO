@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package analysis.v1;
+option csharp_namespace = "Analysis.Service.Contracts";
+
+import "google/protobuf/timestamp.proto";
+
+service AnalysisService {
+  rpc SubmitWork(SubmitWorkRequest) returns (SubmitWorkResponse);
+  rpc GetWorkStatus(GetWorkStatusRequest) returns (GetWorkStatusResponse);
+  rpc GetWorkReports(GetWorkReportsRequest) returns (GetWorkReportsResponse);
+}
+
+enum WorkStatus {
+  WORK_STATUS_UNSPECIFIED = 0;
+  WORK_STATUS_ANALYZING = 1;
+  WORK_STATUS_READY = 2;
+  WORK_STATUS_FAILED = 3;
+}
+
+enum ReportType {
+  REPORT_TYPE_UNSPECIFIED = 0;
+  REPORT_TYPE_PLAGIARISM = 1;
+  REPORT_TYPE_WORD_CLOUD = 2;
+}
+
+enum ReportStatus {
+  REPORT_STATUS_UNSPECIFIED = 0;
+  REPORT_STATUS_PENDING = 1;
+  REPORT_STATUS_RUNNING = 2;
+  REPORT_STATUS_READY = 3;
+  REPORT_STATUS_FAILED = 4;
+}
+
+message StudentInfo {
+  string student_id = 1;
+  string full_name = 2;
+  string group = 3;
+}
+
+message AssignmentInfo {
+  string assignment_id = 1;
+  string title = 2;
+}
+
+message SubmitWorkRequest {
+  StudentInfo student = 1;
+  AssignmentInfo assignment = 2;
+
+  string file_id = 3;
+  string original_file_name = 4;
+  string file_sha256 = 5;
+}
+
+message SubmitWorkResponse {
+  string work_id = 1;
+  WorkStatus status = 2;
+  bool is_plagiarized = 3;
+  google.protobuf.Timestamp submitted_at = 4;
+}
+
+message GetWorkStatusRequest {
+  string work_id = 1;
+}
+
+message GetWorkStatusResponse {
+  string work_id = 1;
+  WorkStatus status = 2;
+  bool is_plagiarized = 3;
+}
+
+message Report {
+  string report_id = 1;
+  ReportType type = 2;
+  ReportStatus status = 3;
+  string summary = 4;
+  string artifact_uri = 5;
+  string payload_json = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message GetWorkReportsRequest {
+  string work_id = 1;
+}
+
+message GetWorkReportsResponse {
+  string work_id = 1;
+  WorkStatus status = 2;
+  bool is_plagiarized = 3;
+  repeated Report reports = 4;
+}

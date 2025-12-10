@@ -1,0 +1,24 @@
+﻿	<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.4.0" />
+	<PackageReference Include="Grpc.Net.Client" Version="2.57.0" />
+	<PackageReference Include="Grpc.Tools" Version="2.57.0" PrivateAssets="All" />
+	<PackageReference Include="Google.Protobuf" Version="3.25.3" />
+	<PackageReference Include="Grpc.Net.ClientFactory" Version="2.57.0" />
+  </ItemGroup>
+  <ItemGroup>
+	<Protobuf Include="..\Storage.Service\Protos\storage.proto" GrpcServices="Client" />
+	<Protobuf Include="..\Analysis.Service\Protos\analysis.proto" GrpcServices="Client" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Grpc\Clients\" />
+  </ItemGroup>
+
+</Project>

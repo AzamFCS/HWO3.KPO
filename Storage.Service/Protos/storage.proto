@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package storage.v1;
+option csharp_namespace = "Storage.Service.Contracts";
+
+import "google/protobuf/timestamp.proto";
+
+service StorageService {
+  rpc StoreFile(StoreFileRequest) returns (StoreFileResponse);
+  rpc GetFile(GetFileRequest) returns (GetFileResponse);
+  rpc GetFileMeta(GetFileMetaRequest) returns (FileMeta);
+  rpc DeleteFile(DeleteFileRequest) returns (DeleteFileResponse);
+}
+
+message FileMeta {
+  string file_id = 1;
+  string file_name = 2;
+  string content_type = 3;
+  int64 size_bytes = 4;
+  string sha256 = 5;
+  google.protobuf.Timestamp created_at = 6;
+
+  // если внутри будет S3
+  string bucket = 7;
+  string object_key = 8;
+}
+
+message StoreFileRequest {
+  bytes data = 1;
+  string file_name = 2;
+  string content_type = 3;
+}
+
+message StoreFileResponse {
+  FileMeta meta = 1;
+}
+
+message GetFileRequest {
+  string file_id = 1;
+}
+
+message GetFileResponse {
+  bytes data = 1;
+  FileMeta meta = 2;
+}
+
+message GetFileMetaRequest {
+  string file_id = 1;
+}
+
+message DeleteFileRequest {
+  string file_id = 1;
+}
+
+message DeleteFileResponse {
+  bool deleted = 1;
+}
