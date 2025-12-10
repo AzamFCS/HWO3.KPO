@@ -36,10 +36,10 @@
 
 ### Взаимодействие
 
-- Клиент → **HTTP** → Gateway.API  
-- Gateway.API → **gRPC** → Storage.Service  
-- Gateway.API → **gRPC** → Analysis.Service  
-- Analysis.Service → **gRPC** → Storage.Service (для получения файлов при анализе)
+- Клиент => **HTTP** => Gateway.API  
+- Gateway.API => **gRPC** => Storage.Service  
+- Gateway.API => **gRPC** => Analysis.Service  
+- Analysis.Service => **gRPC** => Storage.Service (для получения файлов при анализе)
 
 Таким образом:
 - Gateway — тонкий слой маршрутизации и маппинга.
@@ -147,8 +147,8 @@
 - Docker + Docker Compose
 
 ---
-
 ## Быстрый запуск
 
 ```bash
 docker compose up -d --build
+
