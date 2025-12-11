@@ -1,15 +1,14 @@
 services:
-  postgres:
+    postgres:
     image: postgres:16
     container_name: analysis-postgres
     environment:
       POSTGRES_DB: analysisdb
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-    ports:
-      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+
 
   minio:
     image: minio/minio:latest
@@ -49,7 +48,7 @@ services:
       - minio-init
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-
+      ASPNETCORE_URLS: http://+:5003
       Storage__Provider: S3
 
       S3__BucketName: student-works
@@ -76,7 +75,6 @@ services:
       ASPNETCORE_URLS: http://+:5003
       ConnectionStrings__AnalysisDb: Host=postgres;Port=5432;Database=analysisdb;Username=postgres;Password=postgres
       Grpc__Storage: http://storage.service:5002
-
     ports:
       - "5003:5003"
 
