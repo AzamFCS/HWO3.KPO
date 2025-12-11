@@ -1,14 +1,15 @@
 services:
-    postgres:
+  postgres:
     image: postgres:16
     container_name: analysis-postgres
     environment:
       POSTGRES_DB: analysisdb
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    ports:
+      - "15432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-
 
   minio:
     image: minio/minio:latest
@@ -97,3 +98,5 @@ services:
 volumes:
   pgdata:
   miniodata:
+
+
